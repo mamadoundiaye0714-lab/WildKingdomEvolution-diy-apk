@@ -1,0 +1,6 @@
+{
+  "name": "Wild Kingdom",
+  "description": "Open world animal survival, family creation, evolution, 1v1 arena, and Battle Royale game.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

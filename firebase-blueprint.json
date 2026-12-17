@@ -1,0 +1,182 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated player profile, active animal state, evolution bonuses, and career progression.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "Player display name." },
+        "activeSpeciesId": { "type": "string", "description": "Currently selected animal species ID." },
+        "activeEcosystemId": { "type": "string", "description": "Currently explored ecosystem ID." },
+        "lifeStage": {
+          "type": "string",
+          "enum": ["BABY", "JUVENILE", "ADULT", "ALPHA"],
+          "description": "Current animal growth stage."
+        },
+        "generation": { "type": "integer", "description": "Family dynasty generation number." },
+        "xp": { "type": "integer", "description": "Accumulated evolution experience points." },
+        "dominanceRating": { "type": "integer", "description": "Competitive dominance score." },
+        "strengthBonus": { "type": "integer", "description": "Evolved strength attribute bonus." },
+        "speedBonus": { "type": "integer", "description": "Evolved speed attribute bonus." },
+        "enduranceBonus": { "type": "integer", "description": "Evolved endurance attribute bonus." },
+        "huntingBonus": { "type": "integer", "description": "Evolved hunting attribute bonus." },
+        "arenaWins": { "type": "integer", "description": "Total 1v1 Arena victories." },
+        "battleRoyaleWins": { "type": "integer", "description": "Total Battle Royale victories." },
+        "clanName": { "type": "string", "description": "Optional animal clan name." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server last update timestamp." }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "activeSpeciesId",
+        "activeEcosystemId",
+        "lifeStage",
+        "generation",
+        "xp",
+        "dominanceRating",
+        "strengthBonus",
+        "speedBonus",
+        "enduranceBonus",
+        "huntingBonus",
+        "arenaWins",
+        "battleRoyaleWins",
+        "clanName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FamilyMember": {
+      "title": "FamilyMember",
+      "description": "Animal family member (partner or offspring) with inherited genetics and survival skill training.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the family owner." },
+        "name": { "type": "string", "description": "Name of the partner or offspring." },
+        "speciesId": { "type": "string", "description": "Species identifier." },
+        "role": {
+          "type": "string",
+          "enum": ["PARTNER", "OFFSPRING"],
+          "description": "Role in the pack/pride/herd/colony/flock."
+        },
+        "lifeStage": {
+          "type": "string",
+          "enum": ["BABY", "JUVENILE", "ADULT", "ALPHA"],
+          "description": "Growth stage of the family member."
+        },
+        "geneticTrait": { "type": "string", "description": "Inherited genetic trait." },
+        "generation": { "type": "integer", "description": "Generation index." },
+        "skillLevel": { "type": "integer", "description": "Trained survival skill level (1-100)." },
+        "healthPercent": { "type": "integer", "description": "Current health percentage (0-100)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": [
+        "userId",
+        "name",
+        "speciesId",
+        "role",
+        "lifeStage",
+        "geneticTrait",
+        "generation",
+        "skillLevel",
+        "healthPercent",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public global leaderboard record owned by a single authenticated player.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "displayName": { "type": "string", "description": "Public player name." },
+        "speciesId": { "type": "string", "description": "Primary species ID." },
+        "clanName": { "type": "string", "description": "Clan affiliation." },
+        "dominanceRating": { "type": "integer", "description": "Global dominance score." },
+        "arenaWins": { "type": "integer", "description": "1v1 Arena wins." },
+        "battleRoyaleWins": { "type": "integer", "description": "Battle Royale wins." },
+        "generation": { "type": "integer", "description": "Highest family generation." },
+        "visibility": { "type": "string", "enum": ["PUBLIC"], "description": "Public visibility flag for leaderboard queries." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "speciesId",
+        "clanName",
+        "dominanceRating",
+        "arenaWins",
+        "battleRoyaleWins",
+        "generation",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MultiplayerRoom": {
+      "title": "MultiplayerRoom",
+      "description": "Multiplayer server, matchmaking lobby, private room, or clan competition.",
+      "type": "object",
+      "properties": {
+        "hostId": { "type": "string", "description": "Firebase Auth UID of the room host." },
+        "hostName": { "type": "string", "description": "Host display name." },
+        "roomName": { "type": "string", "description": "Lobby or server name." },
+        "mode": {
+          "type": "string",
+          "enum": ["OPEN_WORLD", "ARENA_1V1", "BATTLE_ROYALE", "PRIVATE_SERVER", "CLAN_WAR"],
+          "description": "Multiplayer game mode."
+        },
+        "ecosystemId": { "type": "string", "description": "Target ecosystem or arena." },
+        "inviteCode": { "type": "string", "description": "Optional private server invite code." },
+        "publicRoom": { "type": "boolean", "description": "Whether the room appears in public matchmaking." },
+        "status": {
+          "type": "string",
+          "enum": ["WAITING", "ACTIVE", "FINISHED"],
+          "description": "Current room lifecycle state."
+        },
+        "playerCount": { "type": "integer", "description": "Current player count." },
+        "maxPlayers": { "type": "integer", "description": "Maximum allowed players." },
+        "memberUids": { "type": "array", "description": "UIDs of players in this room (max 20)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": [
+        "hostId",
+        "hostName",
+        "roomName",
+        "mode",
+        "ecosystemId",
+        "inviteCode",
+        "publicRoom",
+        "status",
+        "playerCount",
+        "maxPlayers",
+        "memberUids",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private player progression, species stats, and career save."
+    },
+    "/users/{userId}/family_members/{memberId}": {
+      "schema": { "$ref": "#/entities/FamilyMember" },
+      "description": "Player's animal family pack, pride, herd, colony, or flock."
+    },
+    "/leaderboard_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public global leaderboard records keyed by owner userId."
+    },
+    "/multiplayer_rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/MultiplayerRoom" },
+      "description": "Online multiplayer lobbies, private servers, and matchmaking rooms."
+    }
+  }
+}

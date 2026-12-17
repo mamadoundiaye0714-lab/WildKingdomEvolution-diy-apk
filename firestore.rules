@@ -1,0 +1,242 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLifeStage(stage) {
+      return stage in ['BABY', 'JUVENILE', 'ADULT', 'ALPHA'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50 &&
+             data.activeSpeciesId is string && data.activeSpeciesId.size() >= 1 && data.activeSpeciesId.size() <= 40 &&
+             data.activeEcosystemId is string && data.activeEcosystemId.size() >= 1 && data.activeEcosystemId.size() <= 40 &&
+             isValidLifeStage(data.lifeStage) &&
+             data.generation is int && data.generation >= 1 && data.generation <= 10000 &&
+             data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+             data.dominanceRating is int && data.dominanceRating >= 0 && data.dominanceRating <= 10000000 &&
+             data.strengthBonus is int && data.strengthBonus >= 0 && data.strengthBonus <= 500 &&
+             data.speedBonus is int && data.speedBonus >= 0 && data.speedBonus <= 500 &&
+             data.enduranceBonus is int && data.enduranceBonus >= 0 && data.enduranceBonus <= 500 &&
+             data.huntingBonus is int && data.huntingBonus >= 0 && data.huntingBonus <= 500 &&
+             data.arenaWins is int && data.arenaWins >= 0 && data.arenaWins <= 100000 &&
+             data.battleRoyaleWins is int && data.battleRoyaleWins >= 0 && data.battleRoyaleWins <= 100000 &&
+             data.clanName is string && data.clanName.size() <= 32 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFamilyMember(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
+             data.speciesId is string && data.speciesId.size() >= 1 && data.speciesId.size() <= 40 &&
+             data.role in ['PARTNER', 'OFFSPRING'] &&
+             isValidLifeStage(data.lifeStage) &&
+             data.geneticTrait is string && data.geneticTrait.size() >= 1 && data.geneticTrait.size() <= 50 &&
+             data.generation is int && data.generation >= 1 && data.generation <= 10000 &&
+             data.skillLevel is int && data.skillLevel >= 1 && data.skillLevel <= 100 &&
+             data.healthPercent is int && data.healthPercent >= 0 && data.healthPercent <= 100 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50 &&
+             data.speciesId is string && data.speciesId.size() >= 1 && data.speciesId.size() <= 40 &&
+             data.clanName is string && data.clanName.size() <= 32 &&
+             data.dominanceRating is int && data.dominanceRating >= 0 && data.dominanceRating <= 10000000 &&
+             data.arenaWins is int && data.arenaWins >= 0 && data.arenaWins <= 100000 &&
+             data.battleRoyaleWins is int && data.battleRoyaleWins >= 0 && data.battleRoyaleWins <= 100000 &&
+             data.generation is int && data.generation >= 1 && data.generation <= 10000 &&
+             data.visibility == 'PUBLIC' &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMultiplayerRoom(data) {
+      return data.hostId is string && data.hostId.size() >= 1 && data.hostId.size() <= 128 &&
+             data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 50 &&
+             data.roomName is string && data.roomName.size() >= 2 && data.roomName.size() <= 40 &&
+             data.mode in ['OPEN_WORLD', 'ARENA_1V1', 'BATTLE_ROYALE', 'PRIVATE_SERVER', 'CLAN_WAR'] &&
+             data.ecosystemId is string && data.ecosystemId.size() >= 1 && data.ecosystemId.size() <= 40 &&
+             data.inviteCode is string && data.inviteCode.size() <= 12 &&
+             data.publicRoom is bool &&
+             data.status in ['WAITING', 'ACTIVE', 'FINISHED'] &&
+             data.playerCount is int && data.playerCount >= 1 && data.playerCount <= 100 &&
+             data.maxPlayers is int && data.maxPlayers >= 2 && data.maxPlayers <= 100 &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 20 &&
+             data.memberUids[0] is string &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'activeSpeciesId', 'activeEcosystemId',
+                         'lifeStage', 'generation', 'xp', 'dominanceRating',
+                         'strengthBonus', 'speedBonus', 'enduranceBonus', 'huntingBonus',
+                         'arenaWins', 'battleRoyaleWins', 'clanName', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'activeSpeciesId', 'activeEcosystemId',
+                         'lifeStage', 'generation', 'xp', 'dominanceRating',
+                         'strengthBonus', 'speedBonus', 'enduranceBonus', 'huntingBonus',
+                         'arenaWins', 'battleRoyaleWins', 'clanName', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'activeSpeciesId', 'activeEcosystemId',
+                         'lifeStage', 'generation', 'xp', 'dominanceRating',
+                         'strengthBonus', 'speedBonus', 'enduranceBonus', 'huntingBonus',
+                         'arenaWins', 'battleRoyaleWins', 'clanName', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      match /family_members/{memberId} {
+        allow get: if isSignedIn() && isValidId(memberId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(memberId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'speciesId', 'role', 'lifeStage',
+                           'geneticTrait', 'generation', 'skillLevel', 'healthPercent',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'speciesId', 'role', 'lifeStage',
+                           'geneticTrait', 'generation', 'skillLevel', 'healthPercent',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidFamilyMember(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(memberId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidFamilyMember(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'lifeStage', 'skillLevel', 'healthPercent', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(memberId) && request.auth.uid == userId;
+      }
+    }
+
+    match /leaderboard_entries/{entryId} {
+      allow get: if isSignedIn() && isValidId(entryId) && resource.data.visibility == 'PUBLIC';
+      allow list: if isSignedIn() && resource.data.visibility == 'PUBLIC';
+
+      allow create: if isSignedIn() &&
+                       isValidId(entryId) &&
+                       request.auth.uid == entryId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'speciesId', 'clanName',
+                         'dominanceRating', 'arenaWins', 'battleRoyaleWins',
+                         'generation', 'visibility', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'speciesId', 'clanName',
+                         'dominanceRating', 'arenaWins', 'battleRoyaleWins',
+                         'generation', 'visibility', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidLeaderboardEntry(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(entryId) &&
+                       request.auth.uid == entryId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidLeaderboardEntry(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'speciesId', 'clanName',
+                         'dominanceRating', 'arenaWins', 'battleRoyaleWins',
+                         'generation', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(entryId) && request.auth.uid == entryId;
+    }
+
+    match /multiplayer_rooms/{roomId} {
+      allow get: if isSignedIn() && isValidId(roomId) &&
+                    (resource.data.publicRoom == true || request.auth.uid in resource.data.memberUids);
+      allow list: if isSignedIn() &&
+                     (resource.data.publicRoom == true || request.auth.uid in resource.data.memberUids);
+
+      allow create: if isSignedIn() &&
+                       isValidId(roomId) &&
+                       incoming().hostId == request.auth.uid &&
+                       request.auth.uid in incoming().memberUids &&
+                       incoming().keys().hasAll([
+                         'hostId', 'hostName', 'roomName', 'mode', 'ecosystemId',
+                         'inviteCode', 'publicRoom', 'status', 'playerCount',
+                         'maxPlayers', 'memberUids', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'hostId', 'hostName', 'roomName', 'mode', 'ecosystemId',
+                         'inviteCode', 'publicRoom', 'status', 'playerCount',
+                         'maxPlayers', 'memberUids', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidMultiplayerRoom(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(roomId) &&
+                       isValidMultiplayerRoom(incoming()) &&
+                       existing().status != 'FINISHED' &&
+                       incoming().hostId == existing().hostId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (existing().hostId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'roomName', 'status', 'playerCount', 'memberUids', 'updatedAt'
+                          ])) ||
+                         (incoming().diff(existing()).affectedKeys().hasOnly([
+                            'playerCount', 'memberUids', 'updatedAt'
+                          ]) &&
+                          (request.auth.uid in incoming().memberUids || request.auth.uid in existing().memberUids))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(roomId) && existing().hostId == request.auth.uid;
+    }
+  }
+}
