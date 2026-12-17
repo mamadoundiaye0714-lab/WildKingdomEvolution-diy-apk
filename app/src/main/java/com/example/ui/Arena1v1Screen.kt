@@ -3,6 +3,7 @@ package com.example.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,8 +49,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -75,6 +83,8 @@ import kotlinx.coroutines.delay
 fun Arena1v1Screen(
     profile: UserProfile,
     arenaState: ArenaFightState,
+    isTvView: Boolean = false,
+    onToggleTvView: () -> Unit = {},
     onStartFight: (enemyId: String, arenaEcoId: String, ranked: Boolean, tournament: Boolean, round: Int) -> Unit,
     onAttack: (special: Boolean) -> Unit,
     onDodge: () -> Unit,
@@ -107,14 +117,22 @@ fun Arena1v1Screen(
             modifier = Modifier.fillMaxSize(),
         ) {
             item {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp)) {
-                    IconButton(onClick = onBack, modifier = Modifier.testTag("arena_back_btn")) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                val maxW = if (isTvView) 1100.dp else 720.dp
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth().widthIn(max = maxW),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = onBack, modifier = Modifier.tvFocusHighlight(RoundedCornerShape(12.dp)).testTag("arena_back_btn")) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        }
+                        Column {
+                            Text("1V1 ANIMAL ARENA", style = MaterialTheme.typography.headlineMedium, color = AmberGlow)
+                            Text("Arena Wins: ${profile.arenaWins} • Rating ${profile.dominanceRating}", style = MaterialTheme.typography.labelMedium, color = OasisTeal)
+                        }
                     }
-                    Column {
-                        Text("1V1 ANIMAL ARENA", style = MaterialTheme.typography.headlineMedium, color = AmberGlow)
-                        Text("Arena Wins: ${profile.arenaWins} • Rating ${profile.dominanceRating}", style = MaterialTheme.typography.labelMedium, color = OasisTeal)
-                    }
+                    TvModeTogglePill(isTvView = isTvView, onToggle = onToggleTvView, modifier = Modifier.testTag("arena_tv_toggle_btn"))
                 }
             }
 
@@ -212,14 +230,42 @@ fun Arena1v1Screen(
         val playerSp = GameCatalog.findSpecies(arenaState.playerSpeciesId)
         val enemySp = GameCatalog.findSpecies(arenaState.enemySpeciesId)
         var animTime by remember { mutableFloatStateOf(0f) }
+        val fightFocus = remember { FocusRequester() }
         LaunchedEffect(Unit) {
+            if (isTvView) {
+                runCatching { fightFocus.requestFocus() }
+            }
             while (true) {
                 delay(33L)
                 animTime += 0.033f
             }
         }
 
-        Box(Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .focusRequester(fightFocus)
+                .focusable()
+                .onKeyEvent { event ->
+                    if (event.type == KeyEventType.KeyDown) {
+                        when (event.key) {
+                            Key.ButtonA, Key.DirectionCenter, Key.Enter -> {
+                                onAttack(false)
+                                true
+                            }
+                            Key.ButtonX, Key.Spacebar -> {
+                                onAttack(true)
+                                true
+                            }
+                            Key.ButtonB, Key.DirectionLeft -> {
+                                onDodge()
+                                true
+                            }
+                            else -> false
+                        }
+                    } else false
+                },
+        ) {
             ArenaCombatCanvas(arenaState = arenaState, animTimeSec = animTime, modifier = Modifier.fillMaxSize())
 
             // Top Health HUD
@@ -270,43 +316,59 @@ fun Arena1v1Screen(
             }
 
             if (arenaState.outcome == ArenaOutcome.ONGOING) {
-                Row(
+                Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, bottom = innerPadding.calculateBottomPadding() + 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        .padding(start = 16.dp, end = 16.dp, bottom = innerPadding.calculateBottomPadding() + 18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    OutlinedButton(
-                        onClick = onDodge,
-                        border = BorderStroke(1.dp, OasisTeal),
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.weight(1f).height(54.dp).testTag("arena_dodge_btn"),
-                    ) {
-                        Icon(Icons.Default.Shield, contentDescription = null, tint = OasisTeal, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Dodge", color = OasisTeal)
+                    if (isTvView) {
+                        TvControllerHintBar(
+                            hints = listOf(
+                                "B / Left" to "Dodge",
+                                "A / OK" to "Strike",
+                                "X / Space" to "Special",
+                            ),
+                        )
                     }
-                    Button(
-                        onClick = { onAttack(false) },
-                        colors = ButtonDefaults.buttonColors(containerColor = SavannaGold, contentColor = ObsidianForest),
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.weight(1.2f).height(54.dp).testTag("arena_strike_btn"),
+                    Row(
+                        modifier = Modifier.fillMaxWidth().widthIn(max = if (isTvView) 860.dp else 720.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Icon(Icons.Default.SportsMma, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Strike")
-                    }
-                    Button(
-                        onClick = { onAttack(true) },
-                        enabled = arenaState.abilityCooldown <= 0f,
-                        colors = ButtonDefaults.buttonColors(containerColor = TerracottaFang, contentColor = Color.White),
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.weight(1.3f).height(54.dp).testTag("arena_special_btn"),
-                    ) {
-                        Icon(Icons.Default.FlashOn, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(if (arenaState.abilityCooldown > 0f) "${arenaState.abilityCooldown.toInt() + 1}s" else "Special")
+                        OutlinedButton(
+                            onClick = onDodge,
+                            border = BorderStroke(1.dp, OasisTeal),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.weight(1f).height(54.dp).tvFocusHighlight(RoundedCornerShape(14.dp), OasisTeal).testTag("arena_dodge_btn"),
+                        ) {
+                            Icon(Icons.Default.Shield, contentDescription = null, tint = OasisTeal, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(if (isTvView) "[B] Dodge" else "Dodge", color = OasisTeal)
+                        }
+                        Button(
+                            onClick = { onAttack(false) },
+                            colors = ButtonDefaults.buttonColors(containerColor = SavannaGold, contentColor = ObsidianForest),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.weight(1.2f).height(54.dp).tvFocusHighlight(RoundedCornerShape(14.dp)).testTag("arena_strike_btn"),
+                        ) {
+                            Icon(Icons.Default.SportsMma, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(if (isTvView) "[A] Strike" else "Strike")
+                        }
+                        Button(
+                            onClick = { onAttack(true) },
+                            enabled = arenaState.abilityCooldown <= 0f,
+                            colors = ButtonDefaults.buttonColors(containerColor = TerracottaFang, contentColor = Color.White),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.weight(1.3f).height(54.dp).tvFocusHighlight(RoundedCornerShape(14.dp), TerracottaFang).testTag("arena_special_btn"),
+                        ) {
+                            Icon(Icons.Default.FlashOn, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            val spLabel = if (arenaState.abilityCooldown > 0f) "${arenaState.abilityCooldown.toInt() + 1}s" else if (isTvView) "[X] Special" else "Special"
+                            Text(spLabel)
+                        }
                     }
                 }
             } else {

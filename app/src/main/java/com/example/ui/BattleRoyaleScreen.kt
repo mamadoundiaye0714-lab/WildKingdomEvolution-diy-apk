@@ -3,6 +3,7 @@ package com.example.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,8 +48,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -72,6 +80,8 @@ import kotlinx.coroutines.delay
 fun BattleRoyaleScreen(
     profile: UserProfile,
     brState: BattleRoyaleState,
+    isTvView: Boolean = false,
+    onToggleTvView: () -> Unit = {},
     onStartBr: (teamMode: Boolean, totalCount: Int) -> Unit,
     onJoystick: (Float, Float) -> Unit,
     onStrike: () -> Unit,
@@ -102,14 +112,21 @@ fun BattleRoyaleScreen(
             modifier = Modifier.fillMaxSize(),
         ) {
             item {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp)) {
-                    IconButton(onClick = onBack, modifier = Modifier.testTag("br_back_btn")) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth().widthIn(max = if (isTvView) 1100.dp else 720.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = onBack, modifier = Modifier.tvFocusHighlight(RoundedCornerShape(12.dp)).testTag("br_back_btn")) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        }
+                        Column {
+                            Text("ANIMAL BATTLE ROYALE", style = MaterialTheme.typography.headlineMedium, color = AmberGlow)
+                            Text("BR Crowns: ${profile.battleRoyaleWins} • ${playerSpecies.name}", style = MaterialTheme.typography.labelMedium, color = OasisTeal)
+                        }
                     }
-                    Column {
-                        Text("ANIMAL BATTLE ROYALE", style = MaterialTheme.typography.headlineMedium, color = AmberGlow)
-                        Text("BR Crowns: ${profile.battleRoyaleWins} • ${playerSpecies.name}", style = MaterialTheme.typography.labelMedium, color = OasisTeal)
-                    }
+                    TvModeTogglePill(isTvView = isTvView, onToggle = onToggleTvView, modifier = Modifier.testTag("br_tv_toggle_btn"))
                 }
             }
 
@@ -179,14 +196,40 @@ fun BattleRoyaleScreen(
         }
     } else {
         var animTime by remember { mutableFloatStateOf(0f) }
+        val brFocus = remember { FocusRequester() }
+        val dpadTracker = remember { DpadMotionTracker(onJoystick) }
         LaunchedEffect(Unit) {
+            if (isTvView) {
+                runCatching { brFocus.requestFocus() }
+            }
             while (true) {
                 delay(33L)
                 animTime += 0.033f
             }
         }
 
-        Box(Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .focusRequester(brFocus)
+                .focusable()
+                .onKeyEvent { event ->
+                    if (dpadTracker.handleKey(event)) return@onKeyEvent true
+                    if (event.type == KeyEventType.KeyDown) {
+                        when (event.key) {
+                            Key.ButtonA, Key.DirectionCenter, Key.Enter -> {
+                                onStrike()
+                                true
+                            }
+                            Key.ButtonY -> {
+                                onAllianceOrBetray()
+                                true
+                            }
+                            else -> false
+                        }
+                    } else false
+                },
+        ) {
             BattleRoyaleCanvas(
                 brState = brState,
                 playerSpecies = playerSpecies,
@@ -237,7 +280,18 @@ fun BattleRoyaleScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Bottom,
                 ) {
-                    VirtualJoystick(onMove = onJoystick, modifier = Modifier.testTag("br_joystick"))
+                    if (isTvView) {
+                        TvRemoteDpadHud(onMove = onJoystick, modifier = Modifier.testTag("br_tv_dpad"))
+                        TvControllerHintBar(
+                            hints = listOf(
+                                "D-Pad" to "Move",
+                                "A / OK" to "Hunt",
+                                "Y" to "Ally/Betray",
+                            ),
+                        )
+                    } else {
+                        VirtualJoystick(onMove = onJoystick, modifier = Modifier.testTag("br_joystick"))
+                    }
 
                     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         brState.nearbyRival?.let { nearby ->

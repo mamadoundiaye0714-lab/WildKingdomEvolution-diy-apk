@@ -18,6 +18,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -37,8 +38,10 @@ import com.example.ui.MainMenuScreen
 import com.example.ui.MultiplayerLeaderboardScreen
 import com.example.ui.OpenWorldScreen
 import com.example.ui.SpeciesSelectionScreen
+import com.example.ui.TvGameHubScreen
 import com.example.ui.UiState
 import com.example.ui.WildKingdomViewModel
+import com.example.ui.isAndroidTvDevice
 import com.example.ui.theme.SavannaGold
 import com.example.ui.theme.WildKingdomTheme
 import com.google.firebase.Firebase
@@ -125,6 +128,14 @@ fun WildKingdomGameRoot(
     val brState by vm.battleRoyale.collectAsStateWithLifecycle()
     val banner by vm.statusBanner.collectAsStateWithLifecycle()
     val audioMuted by vm.audioMuted.collectAsStateWithLifecycle()
+    val tvViewEnabled by vm.tvViewEnabled.collectAsStateWithLifecycle()
+
+    val context = LocalContext.current
+    LaunchedEffect(Unit) {
+        if (isAndroidTvDevice(context)) {
+            vm.setTvViewEnabled(true)
+        }
+    }
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(banner) {
@@ -153,30 +164,55 @@ fun WildKingdomGameRoot(
                 startDestination = ROUTE_MENU,
             ) {
                 composable(ROUTE_MENU) {
-                    MainMenuScreen(
-                        profileState = profileState,
-                        familyCount = familyCount,
-                        onSelectEcosystem = { ecoId ->
-                            vm.selectSpeciesAndEcosystem(resolvedProfile.activeSpeciesId, ecoId)
-                        },
-                        onNavigateOpenWorld = { godMode ->
-                            vm.initWorldFromProfile(
-                                cameraOverride = if (godMode) CameraPerspective.GOD_MODE else CameraPerspective.THIRD_PERSON,
-                            )
-                            navController.navigate(ROUTE_OPEN_WORLD)
-                        },
-                        onNavigateSpecies = { navController.navigate(ROUTE_SPECIES) },
-                        onNavigateFamily = { navController.navigate(ROUTE_FAMILY) },
-                        onNavigateArena = { navController.navigate(ROUTE_ARENA) },
-                        onNavigateBattleRoyale = { navController.navigate(ROUTE_BATTLE_ROYALE) },
-                        onNavigateMultiplayer = { navController.navigate(ROUTE_MULTIPLAYER) },
-                        innerPadding = innerPadding,
-                    )
+                    if (tvViewEnabled) {
+                        TvGameHubScreen(
+                            profileState = profileState,
+                            familyCount = familyCount,
+                            onToggleTvView = vm::toggleTvView,
+                            onSelectEcosystem = { ecoId ->
+                                vm.selectSpeciesAndEcosystem(resolvedProfile.activeSpeciesId, ecoId)
+                            },
+                            onNavigateOpenWorld = { godMode ->
+                                vm.initWorldFromProfile(
+                                    cameraOverride = if (godMode) CameraPerspective.GOD_MODE else CameraPerspective.THIRD_PERSON,
+                                )
+                                navController.navigate(ROUTE_OPEN_WORLD)
+                            },
+                            onNavigateSpecies = { navController.navigate(ROUTE_SPECIES) },
+                            onNavigateFamily = { navController.navigate(ROUTE_FAMILY) },
+                            onNavigateArena = { navController.navigate(ROUTE_ARENA) },
+                            onNavigateBattleRoyale = { navController.navigate(ROUTE_BATTLE_ROYALE) },
+                            onNavigateMultiplayer = { navController.navigate(ROUTE_MULTIPLAYER) },
+                            innerPadding = innerPadding,
+                        )
+                    } else {
+                        MainMenuScreen(
+                            profileState = profileState,
+                            familyCount = familyCount,
+                            onToggleTvView = vm::toggleTvView,
+                            onSelectEcosystem = { ecoId ->
+                                vm.selectSpeciesAndEcosystem(resolvedProfile.activeSpeciesId, ecoId)
+                            },
+                            onNavigateOpenWorld = { godMode ->
+                                vm.initWorldFromProfile(
+                                    cameraOverride = if (godMode) CameraPerspective.GOD_MODE else CameraPerspective.THIRD_PERSON,
+                                )
+                                navController.navigate(ROUTE_OPEN_WORLD)
+                            },
+                            onNavigateSpecies = { navController.navigate(ROUTE_SPECIES) },
+                            onNavigateFamily = { navController.navigate(ROUTE_FAMILY) },
+                            onNavigateArena = { navController.navigate(ROUTE_ARENA) },
+                            onNavigateBattleRoyale = { navController.navigate(ROUTE_BATTLE_ROYALE) },
+                            onNavigateMultiplayer = { navController.navigate(ROUTE_MULTIPLAYER) },
+                            innerPadding = innerPadding,
+                        )
+                    }
                 }
 
                 composable(ROUTE_SPECIES) {
                     SpeciesSelectionScreen(
                         profile = resolvedProfile,
+                        isTvView = tvViewEnabled,
                         onSelectSpecies = { speciesId, ecoId ->
                             vm.selectSpeciesAndEcosystem(speciesId, ecoId)
                         },
@@ -191,12 +227,14 @@ fun WildKingdomGameRoot(
                         profile = resolvedProfile,
                         simState = worldSim,
                         audioMuted = audioMuted,
+                        isTvView = tvViewEnabled,
                         onSetRunning = vm::setWorldLoopRunning,
                         onJoystick = vm::setWorldJoystick,
                         onToggleSprint = vm::toggleSprint,
                         onToggleSleep = vm::toggleSleep,
                         onToggleScent = vm::toggleScentSense,
                         onToggleAudio = vm::toggleAudioMute,
+                        onToggleTvView = vm::toggleTvView,
                         onCameraChange = vm::setCameraPerspective,
                         onPrimaryAction = vm::performWorldAction,
                         onSpecialAction = vm::triggerWorldSpecial,
@@ -213,6 +251,7 @@ fun WildKingdomGameRoot(
                     FamilyScreen(
                         profile = resolvedProfile,
                         familyState = familyState,
+                        isTvView = tvViewEnabled,
                         onCourtPartner = vm::courtPartnerInSpecies,
                         onCreateOffspring = vm::createOffspring,
                         onTrainMember = vm::trainFamilyMember,
@@ -227,6 +266,8 @@ fun WildKingdomGameRoot(
                     Arena1v1Screen(
                         profile = resolvedProfile,
                         arenaState = arenaState,
+                        isTvView = tvViewEnabled,
+                        onToggleTvView = vm::toggleTvView,
                         onStartFight = vm::startArenaFight,
                         onAttack = vm::arenaAttack,
                         onDodge = vm::arenaDodge,
@@ -240,6 +281,8 @@ fun WildKingdomGameRoot(
                     BattleRoyaleScreen(
                         profile = resolvedProfile,
                         brState = brState,
+                        isTvView = tvViewEnabled,
+                        onToggleTvView = vm::toggleTvView,
                         onStartBr = vm::startBattleRoyale,
                         onJoystick = vm::setBattleRoyaleJoystick,
                         onStrike = vm::battleRoyaleAttack,
@@ -257,6 +300,7 @@ fun WildKingdomGameRoot(
                         publicRoomsState = publicRoomsState,
                         myRoomsState = myRoomsState,
                         leaderboardState = leaderboardState,
+                        isTvView = tvViewEnabled,
                         onCreateRoom = vm::createMultiplayerRoom,
                         onJoinRoom = vm::joinMultiplayerRoom,
                         onLeaveRoom = vm::leaveMultiplayerRoom,

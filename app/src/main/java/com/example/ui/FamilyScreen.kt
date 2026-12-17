@@ -61,6 +61,7 @@ import com.example.ui.theme.SavannaGold
 fun FamilyScreen(
     profile: UserProfile,
     familyState: UiState<List<FamilyMember>>,
+    isTvView: Boolean = false,
     onCourtPartner: (String) -> Unit,
     onCreateOffspring: (String) -> Unit,
     onTrainMember: (FamilyMember) -> Unit,
@@ -69,6 +70,7 @@ fun FamilyScreen(
     onBack: () -> Unit,
     innerPadding: PaddingValues,
 ) {
+    val maxW = if (isTvView) 1100.dp else 720.dp
     val activeSpecies = GameCatalog.findSpecies(profile.activeSpeciesId)
     var nameInput by remember { mutableStateOf("") }
 
@@ -86,9 +88,9 @@ fun FamilyScreen(
         item {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp),
+                modifier = Modifier.fillMaxWidth().widthIn(max = maxW),
             ) {
-                IconButton(onClick = onBack, modifier = Modifier.testTag("family_back_btn")) {
+                IconButton(onClick = onBack, modifier = Modifier.tvFocusHighlight(RoundedCornerShape(12.dp)).testTag("family_back_btn")) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                 }
                 Column {
@@ -103,7 +105,7 @@ fun FamilyScreen(
                 color = DeepCanopy,
                 shape = RoundedCornerShape(20.dp),
                 border = BorderStroke(1.dp, SavannaGold.copy(alpha = 0.5f)),
-                modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp),
+                modifier = Modifier.fillMaxWidth().widthIn(max = maxW),
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Grow Your ${activeSpecies.socialGroupName}", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
@@ -171,7 +173,7 @@ fun FamilyScreen(
                         Surface(
                             color = MossSurface,
                             shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp),
+                            modifier = Modifier.fillMaxWidth().widthIn(max = maxW),
                         ) {
                             Text(
                                 "Your ${activeSpecies.socialGroupName.lowercase()} has no kin yet. Court a mate or raise offspring above to begin your dynasty!",
@@ -189,7 +191,7 @@ fun FamilyScreen(
                             color = MossSurface,
                             shape = RoundedCornerShape(18.dp),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                            modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp).testTag("family_member_${member.id}"),
+                            modifier = Modifier.fillMaxWidth().widthIn(max = maxW).testTag("family_member_${member.id}"),
                         ) {
                             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
@@ -220,7 +222,7 @@ fun FamilyScreen(
                                         onClick = { onTrainMember(member) },
                                         colors = ButtonDefaults.buttonColors(containerColor = OasisTeal, contentColor = ObsidianForest),
                                         shape = RoundedCornerShape(10.dp),
-                                        modifier = Modifier.height(48.dp).testTag("train_member_${member.id}"),
+                                        modifier = Modifier.height(48.dp).tvFocusHighlight(RoundedCornerShape(10.dp), OasisTeal).testTag("train_member_${member.id}"),
                                     ) {
                                         Icon(Icons.Default.School, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.width(6.dp))

@@ -1,6 +1,7 @@
 package com.example.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -49,7 +51,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.engine.EntityKind
@@ -75,12 +84,14 @@ fun OpenWorldScreen(
     profile: UserProfile,
     simState: WorldSimState,
     audioMuted: Boolean,
+    isTvView: Boolean = false,
     onSetRunning: (Boolean) -> Unit,
     onJoystick: (Float, Float) -> Unit,
     onToggleSprint: () -> Unit,
     onToggleSleep: () -> Unit,
     onToggleScent: () -> Unit,
     onToggleAudio: () -> Unit,
+    onToggleTvView: () -> Unit = {},
     onCameraChange: (CameraPerspective) -> Unit,
     onPrimaryAction: () -> Unit,
     onSpecialAction: () -> Unit,
@@ -96,7 +107,13 @@ fun OpenWorldScreen(
     val stage = LifeStage.fromRaw(profile.lifeStage)
 
     var animTime by remember { mutableFloatStateOf(0f) }
+    val rootFocus = remember { FocusRequester() }
+    val dpadTracker = remember { DpadMotionTracker(onJoystick) }
+
     LaunchedEffect(Unit) {
+        if (isTvView) {
+            runCatching { rootFocus.requestFocus() }
+        }
         while (true) {
             delay(33L)
             animTime += 0.033f
@@ -108,7 +125,43 @@ fun OpenWorldScreen(
         onDispose { onSetRunning(false) }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .focusRequester(rootFocus)
+            .focusable()
+            .onKeyEvent { event ->
+                if (dpadTracker.handleKey(event)) return@onKeyEvent true
+                if (event.type == KeyEventType.KeyDown) {
+                    when (event.key) {
+                        Key.ButtonA, Key.DirectionCenter, Key.Enter -> {
+                            onPrimaryAction()
+                            true
+                        }
+                        Key.ButtonX, Key.Spacebar -> {
+                            onSpecialAction()
+                            true
+                        }
+                        Key.ButtonY -> {
+                            onToggleScent()
+                            true
+                        }
+                        Key.ButtonL1 -> {
+                            onToggleSprint()
+                            true
+                        }
+                        Key.ButtonR1 -> {
+                            val cams = CameraPerspective.entries
+                            onCameraChange(cams[(cams.indexOf(simState.cameraPerspective) + 1) % cams.size])
+                            true
+                        }
+                        else -> false
+                    }
+                } else {
+                    false
+                }
+            },
+    ) {
         // 1. Living 3D-Projected Ecosystem Canvas
         WildWorldCanvas(
             simState = simState,
@@ -185,10 +238,11 @@ fun OpenWorldScreen(
                 }
             }
 
-            // Camera Perspective Bar (3rd Person / 1st Person / God Mode)
+            // Camera Perspective Bar (3rd Person / 1st Person / God Mode + TV View)
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 CameraPerspective.entries.forEach { cam ->
                     FilterChip(
@@ -200,9 +254,14 @@ fun OpenWorldScreen(
                             selectedLabelColor = ObsidianForest,
                             containerColor = ObsidianForest.copy(alpha = 0.72f),
                         ),
-                        modifier = Modifier.testTag("cam_${cam.name}"),
+                        modifier = Modifier.tvFocusHighlight(RoundedCornerShape(8.dp)).testTag("cam_${cam.name}"),
                     )
                 }
+                TvModeTogglePill(
+                    isTvView = isTvView,
+                    onToggle = onToggleTvView,
+                    modifier = Modifier.testTag("world_tv_toggle_btn"),
+                )
             }
 
             // God Mode Controls when active
@@ -283,10 +342,27 @@ fun OpenWorldScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Bottom,
         ) {
-            VirtualJoystick(
-                onMove = onJoystick,
-                modifier = Modifier.testTag("world_joystick"),
-            )
+            if (isTvView) {
+                TvRemoteDpadHud(
+                    onMove = onJoystick,
+                    modifier = Modifier.testTag("world_tv_dpad"),
+                )
+                TvControllerHintBar(
+                    hints = listOf(
+                        "D-Pad" to "Move",
+                        "A / OK" to "Action",
+                        "X" to "Special",
+                        "Y" to "Scent",
+                        "R1" to "Cam",
+                    ),
+                    modifier = Modifier.widthIn(max = 460.dp),
+                )
+            } else {
+                VirtualJoystick(
+                    onMove = onJoystick,
+                    modifier = Modifier.testTag("world_joystick"),
+                )
+            }
 
             Column(
                 horizontalAlignment = Alignment.End,

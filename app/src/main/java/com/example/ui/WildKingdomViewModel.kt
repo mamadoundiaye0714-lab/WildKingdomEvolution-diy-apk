@@ -141,6 +141,9 @@ class WildKingdomViewModel(
     private val _audioMuted = MutableStateFlow(false)
     val audioMuted: StateFlow<Boolean> = _audioMuted.asStateFlow()
 
+    private val _tvViewEnabled = MutableStateFlow(false)
+    val tvViewEnabled: StateFlow<Boolean> = _tvViewEnabled.asStateFlow()
+
     private var worldLoopJob: Job? = null
     private var arenaLoopJob: Job? = null
     private var brLoopJob: Job? = null
@@ -264,6 +267,14 @@ class WildKingdomViewModel(
         val next = !_audioMuted.value
         _audioMuted.value = next
         audio.muted = next
+    }
+
+    fun setTvViewEnabled(enabled: Boolean) {
+        _tvViewEnabled.value = enabled
+    }
+
+    fun toggleTvView() {
+        _tvViewEnabled.value = !_tvViewEnabled.value
     }
 
     fun setCameraPerspective(perspective: CameraPerspective) {

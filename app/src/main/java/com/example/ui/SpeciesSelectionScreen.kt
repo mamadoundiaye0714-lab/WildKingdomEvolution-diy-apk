@@ -57,11 +57,13 @@ import com.example.ui.theme.SavannaGold
 @Composable
 fun SpeciesSelectionScreen(
     profile: UserProfile,
+    isTvView: Boolean = false,
     onSelectSpecies: (speciesId: String, ecosystemId: String) -> Unit,
     onEvolveStat: (EvolutionStat) -> Unit,
     onBack: () -> Unit,
     innerPadding: PaddingValues,
 ) {
+    val maxW = if (isTvView) 1100.dp else 720.dp
     var selectedCategory by remember { mutableStateOf<AnimalCategory?>(null) }
     var selectedRarity by remember { mutableStateOf<RarityTier?>(null) }
 
@@ -86,9 +88,9 @@ fun SpeciesSelectionScreen(
         item {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp),
+                modifier = Modifier.fillMaxWidth().widthIn(max = maxW),
             ) {
-                IconButton(onClick = onBack, modifier = Modifier.testTag("species_back_btn")) {
+                IconButton(onClick = onBack, modifier = Modifier.tvFocusHighlight(RoundedCornerShape(12.dp)).testTag("species_back_btn")) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                 }
                 Column {
@@ -104,7 +106,7 @@ fun SpeciesSelectionScreen(
                 color = DeepCanopy,
                 shape = RoundedCornerShape(18.dp),
                 border = BorderStroke(1.dp, SavannaGold.copy(alpha = 0.5f)),
-                modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp),
+                modifier = Modifier.fillMaxWidth().widthIn(max = maxW),
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -134,7 +136,7 @@ fun SpeciesSelectionScreen(
         item {
             // Category & Rarity Filters
             Column(
-                modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp),
+                modifier = Modifier.fillMaxWidth().widthIn(max = maxW),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Row(
@@ -176,7 +178,7 @@ fun SpeciesSelectionScreen(
                 color = if (isActive) DeepCanopy else MossSurface,
                 shape = RoundedCornerShape(18.dp),
                 border = BorderStroke(if (isActive) 2.dp else 1.dp, if (isActive) SavannaGold else MaterialTheme.colorScheme.outline),
-                modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp).testTag("species_card_${species.id}"),
+                modifier = Modifier.fillMaxWidth().widthIn(max = maxW).testTag("species_card_${species.id}"),
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -217,7 +219,7 @@ fun SpeciesSelectionScreen(
                                 contentColor = ObsidianForest,
                             ),
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.testTag("select_species_${species.id}"),
+                            modifier = Modifier.tvFocusHighlight(RoundedCornerShape(10.dp)).testTag("select_species_${species.id}"),
                         ) {
                             if (isActive) {
                                 Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -245,7 +247,7 @@ private fun EvolveStatButton(
         onClick = onClick,
         border = BorderStroke(1.dp, SavannaGold.copy(alpha = 0.6f)),
         shape = RoundedCornerShape(12.dp),
-        modifier = modifier.height(48.dp),
+        modifier = modifier.height(48.dp).tvFocusHighlight(RoundedCornerShape(12.dp)),
     ) {
         Icon(icon, contentDescription = label, tint = SavannaGold, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(6.dp))

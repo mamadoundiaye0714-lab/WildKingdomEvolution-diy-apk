@@ -69,6 +69,7 @@ fun MultiplayerLeaderboardScreen(
     publicRoomsState: UiState<List<MultiplayerRoom>>,
     myRoomsState: UiState<List<MultiplayerRoom>>,
     leaderboardState: UiState<List<LeaderboardEntry>>,
+    isTvView: Boolean = false,
     onCreateRoom: (roomName: String, mode: RoomMode, ecosystemId: String, publicRoom: Boolean, inviteCode: String) -> Unit,
     onJoinRoom: (MultiplayerRoom) -> Unit,
     onLeaveRoom: (MultiplayerRoom) -> Unit,
@@ -76,6 +77,7 @@ fun MultiplayerLeaderboardScreen(
     onBack: () -> Unit,
     innerPadding: PaddingValues,
 ) {
+    val maxW = if (isTvView) 1100.dp else 720.dp
     var activeTab by remember { mutableIntStateOf(0) }
 
     Column(
@@ -89,9 +91,9 @@ fun MultiplayerLeaderboardScreen(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp).padding(horizontal = 12.dp),
+            modifier = Modifier.fillMaxWidth().widthIn(max = maxW).padding(horizontal = 12.dp),
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.testTag("mp_back_btn")) {
+            IconButton(onClick = onBack, modifier = Modifier.tvFocusHighlight(RoundedCornerShape(12.dp)).testTag("mp_back_btn")) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
             }
             Column {
@@ -104,7 +106,7 @@ fun MultiplayerLeaderboardScreen(
             selectedTabIndex = activeTab,
             containerColor = DeepCanopy,
             contentColor = SavannaGold,
-            modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp),
+            modifier = Modifier.fillMaxWidth().widthIn(max = maxW),
         ) {
             Tab(selected = activeTab == 0, onClick = { activeTab = 0 }, text = { Text("Servers") })
             Tab(selected = activeTab == 1, onClick = { activeTab = 1 }, text = { Text("Clans") })

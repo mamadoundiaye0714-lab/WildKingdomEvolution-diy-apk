@@ -73,6 +73,7 @@ import com.example.ui.theme.TerracottaFang
 fun MainMenuScreen(
     profileState: UiState<UserProfile>,
     familyCount: Int,
+    onToggleTvView: () -> Unit,
     onSelectEcosystem: (String) -> Unit,
     onNavigateOpenWorld: (godMode: Boolean) -> Unit,
     onNavigateSpecies: () -> Unit,
@@ -125,15 +126,22 @@ fun MainMenuScreen(
                             Text("WILD KINGDOM", style = MaterialTheme.typography.headlineLarge, color = AmberGlow)
                             Text("RISE OF SPECIES • GEN ${profile.generation}", style = MaterialTheme.typography.labelMedium, color = OasisTeal)
                         }
-                        IconButton(
-                            onClick = { signOutUser(credentialManager, scope) },
-                            modifier = Modifier.testTag("sign_out_button"),
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Logout,
-                                contentDescription = "Sign Out",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            TvModeTogglePill(
+                                isTvView = false,
+                                onToggle = onToggleTvView,
+                                modifier = Modifier.testTag("toggle_tv_view_btn"),
                             )
+                            IconButton(
+                                onClick = { signOutUser(credentialManager, scope) },
+                                modifier = Modifier.tvFocusHighlight(RoundedCornerShape(12.dp)).testTag("sign_out_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.Logout,
+                                    contentDescription = "Sign Out",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }
@@ -327,6 +335,7 @@ private fun ModeActionCard(
         border = BorderStroke(1.dp, accent.copy(alpha = 0.5f)),
         modifier = Modifier
             .fillMaxWidth()
+            .tvFocusHighlight(RoundedCornerShape(20.dp), glowColor = accent)
             .clip(RoundedCornerShape(20.dp))
             .clickable(onClick = onClick)
             .testTag(tag),
@@ -366,6 +375,7 @@ private fun ModeMiniCard(
         shape = RoundedCornerShape(18.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = modifier
+            .tvFocusHighlight(RoundedCornerShape(18.dp), glowColor = accent)
             .clip(RoundedCornerShape(18.dp))
             .clickable(onClick = onClick)
             .testTag(tag),
